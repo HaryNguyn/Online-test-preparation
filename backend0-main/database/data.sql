@@ -1,6 +1,3 @@
--- Select database
- USE harringuyn;
-
 -- Drop existing tables to avoid FK conflicts
 DROP TABLE IF EXISTS Leaderboard;
 DROP TABLE IF EXISTS Submissions;
@@ -116,72 +113,20 @@ CREATE TABLE IF NOT EXISTS Leaderboard (
     CONSTRAINT fk_leaderboard_user FOREIGN KEY (student_id) REFERENCES Users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-ALTER TABLE Submissions 
-ADD COLUMN partial_scores JSON NULL COMMENT 'Essay scores per question index' AFTER graded_at;
-
 UPDATE Questions SET marks = 10 WHERE marks < 10;
 
-
-
---- 
-USE harringuyn;
-
--- Tạo test mới về Toán
-SET @exam_id = UUID();
-SET @teacher_id = (SELECT id FROM Users WHERE role = 'teacher' LIMIT 1);
-
-INSERT INTO Exams (id, title, description, subject, grade_level, duration, total_marks, passing_marks, status, created_by)
-VALUES (@exam_id, 'Toán - Phép tính cơ bản', 'Kiểm tra 15 phút - Toán lớp 5', 'Toán', '5', 15, 30, 18, 'published', @teacher_id);
-
--- Câu 1: 5 + 3 = ?
-INSERT INTO Questions (id, exam_id, question_text, question_type, options, correct_answer, marks, order_number)
-VALUES (UUID(), @exam_id, '5 + 3 = ?', 'multiple_choice_single', 
-        JSON_ARRAY('6', '7', '8', '9'), 
-        JSON_QUOTE('2'), 10, 0);
-
--- Câu 2: 12 - 7 = ?
-INSERT INTO Questions (id, exam_id, question_text, question_type, options, correct_answer, marks, order_number)
-VALUES (UUID(), @exam_id, '12 - 7 = ?', 'multiple_choice_single', 
-        JSON_ARRAY('3', '4', '5', '6'), 
-        JSON_QUOTE('2'), 10, 1);
-
--- Câu 3: 4 × 5 = ?
-INSERT INTO Questions (id, exam_id, question_text, question_type, options, correct_answer, marks, order_number)
-VALUES (UUID(), @exam_id, '4 × 5 = ?', 'multiple_choice_single', 
-        JSON_ARRAY('15', '18', '20', '25'), 
-        JSON_QUOTE('2'), 10, 2);
-
--- Kiểm tra kết quả
-SELECT 'Test created successfully!' as status;
-SELECT e.title, e.total_marks, COUNT(q.id) as question_count 
-FROM Exams e 
-LEFT JOIN Questions q ON e.id = q.exam_id 
-WHERE e.id = @exam_id
-GROUP BY e.id, e.title, e.total_marks;
-
-USE harringuyn;
-
 -- Add avatar_url column if it doesn't exist
-ALTER TABLE harringuyn.Users
+ALTER TABLE Users
 ADD COLUMN avatar_url VARCHAR(500) NULL
-COMMENT 'URL to user profile picture' 
+COMMENT 'URL to user profile picture'
 AFTER role;
 
-USE harringuyn;
-
 -- Add grade column if not exists
-ALTER TABLE Users 
+ALTER TABLE Users
 ADD COLUMN grade VARCHAR(20) NULL COMMENT 'Student grade level (e.g., "10", "11", "12")' AFTER role;
 
 -- Update existing students with default grade
 UPDATE Users SET grade = '10' WHERE role = 'student' AND (grade IS NULL OR grade = '');
-
--- Verify the changes
-SELECT 'Migration completed - grade column added' as status;
-SELECT id, email, name, role, grade FROM Users LIMIT 5;
-
--- Select database
-USE harringuyn;
 
 -- Drop existing tables to avoid FK conflicts
 DROP TABLE IF EXISTS Videos;
@@ -207,41 +152,7 @@ CREATE TABLE IF NOT EXISTS Videos (
     CONSTRAINT fk_videos_user FOREIGN KEY (created_by) REFERENCES Users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-USE harringuyn;
-
--- Add shuffle_questions column
--- If you get "Duplicate column name" error, the column already exists - that's fine!
-ALTER TABLE Exams 
-ADD COLUMN shuffle_questions BOOLEAN DEFAULT FALSE 
-COMMENT 'Whether to shuffle question order for students' 
-AFTER status;
-
--- Add shuffle_options column  
--- If you get "Duplicate column name" error, the column already exists - that's fine!
-ALTER TABLE Exams 
-ADD COLUMN shuffle_options BOOLEAN DEFAULT FALSE 
-COMMENT 'Whether to shuffle option order for each question' 
-AFTER shuffle_questions;
-
--- Verify columns were added
-SELECT 
-    COLUMN_NAME, 
-    DATA_TYPE, 
-    COLUMN_DEFAULT, 
-    COLUMN_COMMENT
-FROM INFORMATION_SCHEMA.COLUMNS
-WHERE 
-    TABLE_SCHEMA = DATABASE()
-    AND TABLE_NAME = 'Exams'
-    AND COLUMN_NAME IN ('shuffle_questions', 'shuffle_options')
-ORDER BY ORDINAL_POSITION;
-
-USE test_db;
-
 -- Add essay_files column to Submissions table
-ALTER TABLE Submissions 
+ALTER TABLE Submissions
 ADD COLUMN essay_files JSON DEFAULT NULL
 COMMENT 'JSON object mapping question index to file URL: {"0": "/uploads/submissions/file.pdf"}';
-
--- Check if column was added successfully
-DESCRIBE Submissions;

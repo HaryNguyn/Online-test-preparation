@@ -69,7 +69,7 @@ const runMigration = async () => {
     try {
         console.log('🔄 Starting database migration...');
         
-        const schemaPath = path.join(__dirname, 'schema.sql');
+        const schemaPath = path.join(__dirname, 'data.sql');
         const schema = fs.readFileSync(schemaPath, 'utf8');
         
         // Split by semicolon and execute each statement
